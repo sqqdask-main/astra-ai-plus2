@@ -1,0 +1,566 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra AI ++</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090b10;color:#f2f4f8;font-family:Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+#authScreen{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-card{width:min(390px,100%);background:#11151e;border:1px solid #252c39;border-radius:18px;padding:25px}
+.logo{font-size:27px;font-weight:800;text-align:center;margin-bottom:8px}
+.sub{text-align:center;color:#8993a5;margin-bottom:22px}
+.field{width:100%;padding:13px;background:#090d15;border:1px solid #30394a;border-radius:9px;color:white;margin:7px 0;outline:none}
+.btn{border:0;border-radius:9px;padding:12px 15px;background:#e8edf7;color:#10131a;font-weight:700}
+.btn.secondary{background:#202735;color:#e7ecf5}
+.btn.full{width:100%;margin-top:9px}
+#app{height:100dvh;display:flex;overflow:hidden}
+.sidebar{width:265px;flex-shrink:0;background:#0d1119;border-right:1px solid #202735;padding:14px;display:flex;flex-direction:column}
+.brand{font-size:20px;font-weight:800;padding:10px 5px 18px}
+.sidebtn{width:100%;text-align:left;background:#171e2a;color:#e8edf7;border:1px solid #273142;padding:11px;border-radius:9px;margin-bottom:8px}
+.chat-list{overflow:auto;flex:1;margin-top:10px}
+.chat-item{padding:11px;border-radius:8px;color:#b6c0d0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-item.active,.chat-item:hover{background:#202938;color:white}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:55px;display:flex;align-items:center;justify-content:space-between;padding:0 17px;border-bottom:1px solid #202735}
+.topbar button{background:#171e2a;color:white;border:1px solid #30394a;border-radius:8px;padding:8px 12px}
+.messages{flex:1;overflow:auto;padding:22px max(15px,calc((100% - 850px)/2))}
+.welcome{text-align:center;color:#9ba6b8;margin:15vh 0 0}
+.welcome h1{color:#f2f4f8}
+.message{margin:0 0 20px;max-width:100%;line-height:1.6}
+.message.user{margin-left:auto;max-width:min(85%,650px);background:#1b2432;border:1px solid #2a3547;padding:12px 14px;border-radius:14px}
+.message.assistant{padding:5px 2px}
+.role{font-size:12px;color:#8d9ab0;margin-bottom:5px}
+.message-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.message-image{width:105px;height:105px;object-fit:cover;border-radius:10px;display:block;margin:8px 0;cursor:pointer;border:1px solid #3a4557}
+.code-card{background:#0c111a;border:1px solid #30394a;border-radius:10px;overflow:hidden;margin:12px 0}
+.code-head{padding:9px 12px;background:#171e2a;display:flex;justify-content:space-between;align-items:center;color:#aab6c9;font-size:12px}
+.code-head button{background:#293448;color:white;border:0;padding:6px 10px;border-radius:6px}
+.code-card pre{padding:12px;overflow:auto;max-height:280px;color:#d9e3f5;font-size:12px}
+.composer-wrap{padding:12px 15px 16px;border-top:1px solid #202735;background:#0b0e15}
+.composer{max-width:850px;margin:auto}
+.controls{display:flex;gap:8px;margin-bottom:8px}
+.controls select{flex:1;min-width:0;background:#171e2a;color:white;border:1px solid #30394a;padding:9px;border-radius:8px}
+.input-row{display:flex;align-items:flex-end;gap:8px;background:#151b26;border:1px solid #30394a;border-radius:13px;padding:8px}
+#userInput{flex:1;min-width:0;max-height:140px;resize:vertical;background:transparent;color:white;border:0;outline:0;padding:8px}
+.icon-btn{background:#252f40;color:white;border:0;border-radius:9px;padding:10px}
+#sendButton{background:#e8edf7;color:#10131a;font-weight:bold;min-width:48px}
+.thinking{font-size:12px;color:#9ca9bb;padding:8px;display:none}
+.image-preview{display:flex;align-items:center;gap:9px;padding:5px 0}
+.image-preview img{width:55px;height:55px;object-fit:cover;border-radius:8px}
+.image-preview button{background:#30394a;color:white;border:0;border-radius:7px;padding:7px}
+#settingsOverlay,#previewOverlay,#imageLightbox{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:15px;z-index:10}
+.modal{width:min(450px,100%);max-height:90vh;overflow:auto;background:#111722;border:1px solid #30394a;border-radius:15px;padding:19px}
+.modal h2{margin-top:0}
+.modal label{display:block;color:#aab6c9;font-size:13px;margin-top:12px}
+.modal textarea{min-height:75px;resize:vertical}
+.modal-actions{display:flex;gap:8px;margin-top:15px}
+.modal-actions button{flex:1}
+#previewCode{white-space:pre;overflow:auto;max-height:65vh;background:#080c13;padding:12px;border-radius:8px}
+#imageLightbox img{max-width:95vw;max-height:85vh;object-fit:contain;border-radius:10px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#252f40;color:white;padding:11px 16px;border-radius:9px;z-index:20;display:none}
+@media(max-width:650px){
+.sidebar{width:220px}
+.messages{padding:15px}
+.message.user{max-width:94%}
+.topbar{padding:0 10px}
+}
+@media(max-width:480px){
+.sidebar{position:fixed;z-index:5;left:0;top:0;bottom:0;transform:translateX(-105%);transition:.2s;box-shadow:10px 0 30px #0008}
+.sidebar.open{transform:translateX(0)}
+.message-image{width:90px;height:90px}
+}
+</style>
+</head>
+<body>
+
+<section id="authScreen">
+<div class="auth-card">
+<div class="logo">Astra AI ++</div>
+<div class="sub">Your personal AI workspace</div>
+<div id="loginPanel">
+<input id="loginUsername" class="field" placeholder="Username" autocomplete="username">
+<input id="loginCode" class="field" placeholder="4-character Key Code" maxlength="4">
+<button id="loginButton" class="btn full">Login</button>
+<button id="showRegisterButton" class="btn secondary full">Create Account</button>
+<button id="guestButton" class="btn secondary full">Join as Guest</button>
+</div>
+<div id="registerPanel" class="hidden">
+<input id="registerUsername" class="field" placeholder="Choose username">
+<input id="registerCode" class="field" placeholder="Create 4-character Key Code" maxlength="4">
+<button id="registerButton" class="btn full">Create Account</button>
+<button id="showLoginButton" class="btn secondary full">Back to Login</button>
+</div>
+</div>
+</section>
+
+<div id="app" class="hidden">
+<aside class="sidebar" id="sidebar">
+<div class="brand">Astra AI ++</div>
+<button class="sidebtn" id="newChatButton">＋ New Chat</button>
+<div id="chatList" class="chat-list"></div>
+<button class="sidebtn" id="settingsButton">⚙ Settings</button>
+<button class="sidebtn" id="logoutButton">↪ Logout</button>
+</aside>
+<main class="main">
+<header class="topbar">
+<button id="menuButton">☰</button>
+<strong id="chatTitle">New Chat</strong>
+<button id="topSettingsButton">Settings</button>
+</header>
+<div class="messages" id="messages">
+<div class="welcome" id="welcome">
+<h1>What can I help with?</h1>
+<p>Ask, create, learn and build with Astra.</p>
+</div>
+</div>
+<div class="composer-wrap">
+<div class="composer">
+<div class="controls">
+<select id="modeSelect">
+<option value="Ask AI">Ask AI</option>
+<option value="Solve Questions">Solve Questions</option>
+<option value="Generate Code">Generate Code</option>
+<option value="Lua Bug Checker">Lua Bug Checker</option>
+<option value="Explain">Explain</option>
+<option value="Research">Research</option>
+<option value="Code Fixer">Code Fixer</option>
+<option value="Creative">Creative</option>
+</select>
+</div>
+<div id="imagePreview" class="image-preview hidden"></div>
+<div class="input-row">
+<button id="attachImageButton" class="icon-btn" title="Attach image">＋</button>
+<input type="file" id="imageInput" accept="image/*" hidden>
+<textarea id="userInput" rows="1" placeholder="Message Astra..."></textarea>
+<button id="sendButton" class="icon-btn">↑</button>
+</div>
+<div class="thinking" id="thinking">Astra is thinking...</div>
+</div>
+</div>
+</main>
+</div>
+
+<div id="settingsOverlay" class="hidden">
+<div class="modal">
+<h2>Settings</h2>
+<label>Gemini API Key</label>
+<input id="apiKeyInput" class="field" type="password" placeholder="Enter Gemini API Key">
+<label>Gemini Model</label>
+<input id="modelInput" class="field" value="gemini-3.5-flash-lite">
+<label>Custom Ask</label>
+<textarea id="customAskInput" class="field" placeholder="Extra instructions..."></textarea>
+<label>Custom Memory</label>
+<textarea id="customMemoryInput" class="field" placeholder="Information for your AI..."></textarea>
+<div class="modal-actions">
+<button id="saveSettingsButton" class="btn">Save & Exit</button>
+<button id="closeSettingsButton" class="btn secondary">Cancel</button>
+</div>
+</div>
+</div>
+
+<div id="previewOverlay" class="hidden">
+<div class="modal">
+<h2 id="previewLanguage">Code Preview</h2>
+<pre id="previewCode"></pre>
+<div class="modal-actions">
+<button id="copyPreviewButton" class="btn">Copy</button>
+<button id="closePreviewButton" class="btn secondary">Close</button>
+</div>
+</div>
+</div>
+
+<div id="imageLightbox" class="hidden">
+<img id="lightboxImage" alt="Image preview">
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const DB_KEY="ASTRA_V4_ACCOUNTS";
+const SESSION_KEY="ASTRA_V4_SESSION";
+const GUEST_KEY="ASTRA_V4_GUEST";
+const DEFAULT_MODEL="gemini-3.5-flash-lite";
+
+const $=id=>document.getElementById(id);
+let currentUser=null;
+let currentChatId=null;
+let selectedImage=null;
+let generating=false;
+let abortController=null;
+let currentPreviewText="";
+
+function toast(message){
+ const el=$("toast");
+ el.textContent=message;
+ el.style.display="block";
+ clearTimeout(toast.timer);
+ toast.timer=setTimeout(()=>el.style.display="none",2800);
+}
+function getDB(){
+ try{return JSON.parse(localStorage.getItem(DB_KEY)||"{}")}catch{return {}}
+}
+function saveDB(db){localStorage.setItem(DB_KEY,JSON.stringify(db))}
+function getUser(){
+ if(!currentUser)return null;
+ if(currentUser.guest){
+  try{return JSON.parse(localStorage.getItem(GUEST_KEY)||"null")}catch{return null}
+ }
+ return getDB()[currentUser.username]||null;
+}
+function saveUser(data){
+ try{
+  if(currentUser.guest)localStorage.setItem(GUEST_KEY,JSON.stringify(data));
+  else{
+   const db=getDB();db[currentUser.username]=data;saveDB(db);
+  }
+  return true;
+ }catch(e){toast("Storage is full. Image or chat could not be saved.");return false}
+}
+function makeUser(username,code,guest=false){
+ return {username,code,guest,settings:{apiKey:"",model:DEFAULT_MODEL,customAsk:"",customMemory:""},chats:[]};
+}
+function showAuth(register=false){
+ $("authScreen").classList.remove("hidden");
+ $("app").classList.add("hidden");
+ $("loginPanel").classList.toggle("hidden",register);
+ $("registerPanel").classList.toggle("hidden",!register);
+}
+function enterApp(user){
+ currentUser={username:user.username,guest:user.guest};
+ $("authScreen").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ const data=getUser();
+ if(!data.chats)data.chats=[];
+ if(!data.settings)data.settings={apiKey:"",model:DEFAULT_MODEL,customAsk:"",customMemory:""};
+ if(!data.settings.model)data.settings.model=DEFAULT_MODEL;
+ saveUser(data);
+ if(data.chats.length){
+  currentChatId=data.chats[0].id;
+ }else createChat();
+ renderChatList();
+ renderChat();
+}
+$("showRegisterButton").onclick=()=>showAuth(true);
+$("showLoginButton").onclick=()=>showAuth(false);
+$("registerButton").onclick=()=>{
+ const username=$("registerUsername").value.trim();
+ const code=$("registerCode").value.trim();
+ if(!username||code.length!==4)return toast("Enter username and a 4-character code.");
+ const db=getDB();
+ if(db[username])return toast("Username already exists.");
+ db[username]=makeUser(username,code);
+ saveDB(db);enterApp(db[username]);
+};
+$("loginButton").onclick=()=>{
+ const username=$("loginUsername").value.trim();
+ const code=$("loginCode").value.trim();
+ const user=getDB()[username];
+ if(!user||user.code!==code)return toast("Incorrect username or code.");
+ enterApp(user);
+};
+$("guestButton").onclick=()=>{
+ let user;
+ try{user=JSON.parse(localStorage.getItem(GUEST_KEY)||"null")}catch{}
+ if(!user){user=makeUser("Guest",null,true);localStorage.setItem(GUEST_KEY,JSON.stringify(user))}
+ enterApp(user);
+};
+$("logoutButton").onclick=()=>{currentUser=null;currentChatId=null;showAuth(false)};
+function createChat(){
+ const data=getUser();if(!data)return;
+ const chat={id:Date.now().toString(),title:"New Chat",messages:[]};
+ data.chats.unshift(chat);saveUser(data);
+ currentChatId=chat.id;
+ renderChatList();renderChat();
+}
+$("newChatButton").onclick=createChat;
+function activeChat(){
+ const data=getUser();
+ return data?.chats.find(c=>c.id===currentChatId)||null;
+}
+function renderChatList(){
+ const data=getUser();const list=$("chatList");list.innerHTML="";
+ (data?.chats||[]).forEach(chat=>{
+  const item=document.createElement("div");
+  item.className="chat-item"+(chat.id===currentChatId?" active":"");
+  item.textContent=chat.title;
+  item.onclick=()=>{currentChatId=chat.id;renderChatList();renderChat();$("sidebar").classList.remove("open")};
+  list.appendChild(item);
+ });
+}
+function renderChat(){
+ const chat=activeChat();const area=$("messages");area.innerHTML="";
+ $("chatTitle").textContent=chat?.title||"New Chat";
+ if(!chat||!chat.messages.length){
+  const welcome=document.createElement("div");
+  welcome.className="welcome";
+  welcome.innerHTML="<h1>What can I help with?</h1><p>Ask, create, learn and build with Astra.</p>";
+  area.appendChild(welcome);return;
+ }
+ chat.messages.forEach(m=>appendMessage(m));
+ area.scrollTop=area.scrollHeight;
+}
+function appendMessage(message){
+ const wrap=document.createElement("div");
+ wrap.className="message "+(message.role==="user"?"user":"assistant");
+ const role=document.createElement("div");role.className="role";
+ role.textContent=message.role==="user"?"You":"Astra";
+ wrap.appendChild(role);
+ if(message.imageData){
+  const img=document.createElement("img");
+  img.className="message-image";
+  img.src=message.imageData;
+  img.alt="Attached image";
+  img.onclick=()=>openImage(message.imageData);
+  wrap.appendChild(img);
+ }
+ if(message.text){
+  renderFormattedText(wrap,message.text);
+ }
+ $("messages").appendChild(wrap);
+}
+function renderFormattedText(parent,text){
+ const parts=text.split(/```([\w-]*)\n?([\s\S]*?)```/g);
+ for(let i=0;i<parts.length;i+=3){
+  const normal=parts[i];
+  if(normal){
+   const div=document.createElement("div");div.className="message-text";div.textContent=normal;
+   parent.appendChild(div);
+  }
+  if(parts[i+2]!==undefined){
+   const language=parts[i+1]||"Code";
+   const code=parts[i+2];
+   const card=document.createElement("div");card.className="code-card";
+   const head=document.createElement("div");head.className="code-head";
+   const name=document.createElement("span");name.textContent=language;
+   const actions=document.createElement("span");
+   const copy=document.createElement("button");copy.textContent="Copy";
+   copy.onclick=()=>{navigator.clipboard.writeText(code);toast("Copied")};
+   const preview=document.createElement("button");preview.textContent="Full Preview";
+   preview.onclick=()=>openCodePreview(language,code);
+   actions.append(copy,preview);head.append(name,actions);
+   const pre=document.createElement("pre");pre.textContent=code;
+   card.append(head,pre);parent.appendChild(card);
+  }
+ }
+}
+function openCodePreview(language,code){
+ currentPreviewText=code;
+ $("previewLanguage").textContent=language+" Preview";
+ $("previewCode").textContent=code;
+ $("previewOverlay").classList.remove("hidden");
+}
+$("closePreviewButton").onclick=()=>$("previewOverlay").classList.add("hidden");
+$("copyPreviewButton").onclick=()=>{navigator.clipboard.writeText(currentPreviewText);toast("Copied")};
+function openImage(src){
+ $("lightboxImage").src=src;
+ $("imageLightbox").classList.remove("hidden");
+}
+$("imageLightbox").onclick=()=>$("imageLightbox").classList.add("hidden");
+
+function settings(){
+ const s=getUser().settings;
+ $("apiKeyInput").value=s.apiKey||"";
+ $("modelInput").value=s.model||DEFAULT_MODEL;
+ $("customAskInput").value=s.customAsk||"";
+ $("customMemoryInput").value=s.customMemory||"";
+ $("settingsOverlay").classList.remove("hidden");
+}
+$("settingsButton").onclick=settings;
+$("topSettingsButton").onclick=settings;
+$("closeSettingsButton").onclick=()=>$("settingsOverlay").classList.add("hidden");
+$("saveSettingsButton").onclick=()=>{
+ const data=getUser();
+ data.settings={apiKey:$("apiKeyInput").value.trim(),model:$("modelInput").value.trim()||DEFAULT_MODEL,customAsk:$("customAskInput").value,customMemory:$("customMemoryInput").value};
+ saveUser(data);$("settingsOverlay").classList.add("hidden");toast("Settings saved");
+};
+
+$("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
+
+function clearSelectedImage(){
+ selectedImage=null;
+ $("imageInput").value="";
+ $("imagePreview").innerHTML="";
+ $("imagePreview").classList.add("hidden");
+}
+async function compressImage(file){
+ const bitmap=await createImageBitmap(file);
+ let max=1200;
+ let scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+ let width=Math.round(bitmap.width*scale);
+ let height=Math.round(bitmap.height*scale);
+ const canvas=document.createElement("canvas");
+ const ctx=canvas.getContext("2d");
+ let quality=.75;
+ for(let attempt=0;attempt<4;attempt++){
+  canvas.width=width;canvas.height=height;
+  ctx.clearRect(0,0,width,height);
+  ctx.drawImage(bitmap,0,0,width,height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+  if(!blob)throw new Error("Image compression failed");
+  if(blob.size<=650*1024||attempt===3){
+   bitmap.close();
+   return await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=reject;
+    reader.readAsDataURL(blob);
+   });
+  }
+  quality-=.12;
+  width=Math.round(width*.8);height=Math.round(height*.8);
+ }
+ bitmap.close();
+ throw new Error("Could not compress image");
+}
+$("attachImageButton").onclick=()=>$("imageInput").click();
+$("imageInput").onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ if(!file.type.startsWith("image/"))return toast("Please choose an image.");
+ try{
+  toast("Preparing image...");
+  const dataUrl=await compressImage(file);
+  selectedImage={dataUrl,mimeType:"image/jpeg",fileName:file.name};
+  $("imagePreview").innerHTML="";
+  const img=document.createElement("img");img.src=dataUrl;
+  const label=document.createElement("span");label.textContent="Image attached";
+  const remove=document.createElement("button");remove.textContent="✕";remove.onclick=clearSelectedImage;
+  $("imagePreview").append(img,label,remove);
+  $("imagePreview").classList.remove("hidden");
+ }catch(err){console.error(err);toast("Could not load this image.");clearSelectedImage()}
+};
+function imageBase64(dataUrl){return dataUrl.split(",")[1]||""}
+function modeInstruction(mode){
+ const instructions={
+ "Ask AI":"Answer helpfully and accurately.",
+ "Solve Questions":"Solve the supplied question step by step and explain the result.",
+ "Generate Code":"Generate complete, usable code. Include all necessary parts.",
+ "Lua Bug Checker":"Inspect Roblox Lua code for bugs and explain fixes.",
+ "Explain":"Explain the topic clearly with examples.",
+ "Research":"Research the topic and distinguish verified facts from uncertainty.",
+ "Code Fixer":"Fix the supplied code while preserving its intended behavior.",
+ "Creative":"Provide original and creative ideas."
+ };
+ return instructions[mode]||instructions["Ask AI"];
+}
+function buildPrompt(mode,settings){
+ return `You are Astra AI ++.
+Mode: ${mode}
+Instructions: ${modeInstruction(mode)}
+Custom Ask: ${settings.customAsk||"None"}
+Custom Memory: ${settings.customMemory||"None"}
+Be clear and useful. When generating code, provide complete code in fenced code blocks.`;
+}
+async function callGemini(messages,settings,signal,mode){
+ const apiKey=settings.apiKey;
+ if(!apiKey)throw new Error("Add your Gemini API key in Settings.");
+ const model=(settings.model||DEFAULT_MODEL).trim();
+ const contents=messages.map(m=>{
+  const parts=[];
+  if(m.text)parts.push({text:m.text});
+  if(m.imageData){
+   parts.push({inline_data:{mime_type:m.mimeType||"image/jpeg",data:imageBase64(m.imageData)}});
+  }
+  return {role:m.role==="assistant"?"model":"user",parts};
+ });
+ const system=buildPrompt(mode,settings);
+ async function request(useModel){
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(useModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const response=await fetch(url,{
+   method:"POST",signal,
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    system_instruction:{parts:[{text:system}]},
+    contents,
+    generationConfig:{temperature:.7,maxOutputTokens:8192}
+   })
+  });
+  const data=await response.json();
+  if(!response.ok){
+   const message=data.error?.message||"Gemini request failed";
+   const err=new Error(message);err.status=response.status;throw err;
+  }
+  const answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("");
+  if(!answer)throw new Error("Gemini returned an empty response.");
+  return answer;
+ }
+ try{return await request(model)}
+ catch(err){
+  if(err.status===404&&model!==DEFAULT_MODEL)return await request(DEFAULT_MODEL);
+  throw err;
+ }
+}
+function setGenerating(value){
+ generating=value;
+ $("thinking").style.display=value?"block":"none";
+ $("sendButton").textContent=value?"■":"↑";
+}
+async function sendMessage(){
+ if(generating){
+  abortController?.abort();return;
+ }
+ const text=$("userInput").value.trim();
+ if(!text&&!selectedImage)return;
+ const data=getUser();
+ const chat=activeChat();
+ if(!data||!chat)return;
+ const imageSnapshot=selectedImage?{...selectedImage}:null;
+ const userMessage={role:"user",text,imageData:imageSnapshot?.dataUrl||null,mimeType:imageSnapshot?.mimeType||null};
+ const history=chat.messages.map(m=>({role:m.role,text:m.text||"",imageData:m.imageData||null,mimeType:m.mimeType||null}));
+ chat.messages.push(userMessage);
+ if(chat.title==="New Chat")chat.title=(text||"Image").slice(0,35);
+ $("userInput").value="";
+ clearSelectedImage();
+ saveUser(data);
+ $("welcome")?.remove();
+ appendMessage(userMessage);
+ renderChatList();
+ $("messages").scrollTop=$("messages").scrollHeight;
+ const mode=$("modeSelect").value;
+ const settings=data.settings;
+ abortController=new AbortController();
+ setGenerating(true);
+ try{
+  const requestMessages=[...history,userMessage];
+  const resultPromise=callGemini(requestMessages,settings,abortController.signal,mode);
+  let answer;
+  if(mode==="Generate Code"){
+   const start=Date.now();
+   answer=await resultPromise;
+   const remaining=45000-(Date.now()-start);
+   if(remaining>0)await new Promise((resolve,reject)=>{
+    const timer=setTimeout(resolve,remaining);
+    abortController.signal.addEventListener("abort",()=>{clearTimeout(timer);reject(new DOMException("Aborted","AbortError"))},{once:true});
+   });
+  }else answer=await resultPromise;
+  if(abortController.signal.aborted)return;
+  chat.messages.push({role:"assistant",text:answer});
+  saveUser(data);
+  appendMessage({role:"assistant",text:answer});
+ }catch(err){
+  if(err.name==="AbortError"){
+   toast("Generation stopped.");
+  }else{
+   console.error(err);
+   const errorText="Error: "+err.message;
+   chat.messages.push({role:"assistant",text:errorText});
+   saveUser(data);
+   appendMessage({role:"assistant",text:errorText});
+  }
+ }finally{
+  setGenerating(false);
+  abortController=null;
+  $("messages").scrollTop=$("messages").scrollHeight;
+ }
+}
+$("sendButton").onclick=sendMessage;
+$("userInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}
+});
+</script>
+</body>
+</html>
